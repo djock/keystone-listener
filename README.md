@@ -1,71 +1,61 @@
-# Keystone Listener
+# Keystone for Mac
 
-A menu-bar app for macOS that connects the [Keystone](https://apps.apple.com/app/id6760302143) iPhone app to a coding agent on your Mac.
+The Mac half of [Keystone](https://keystone.bitflowlabs.dev), the iPhone planner that hands code tasks to your Mac's coding agent. It installs as **Keystone Listener**, a menu-bar app.
 
-Mark a task **Agent ready** on your phone. The listener picks it up, runs your coding agent (Claude Code, Codex or Gemini CLI) in a separate working folder, and opens a GitHub pull request with the result. Merge the pull request and the task is completed on your phone. Close it and the task is no longer shared.
+Plan your projects in [Keystone on iPhone](https://apps.apple.com/app/id6760302143). When a task is code, choose Claude or Codex and tap Send. Keystone for Mac runs the agent in its own git worktree on a new branch and opens a **draft pull request** with the result. Merge it and the task is done on your phone.
 
-This repository only hosts the signed installer. It contains no source code.
-
-![Step 1: connect a project. Copy the setup prompt in Keystone on iPhone and paste it into Keystone Listener on the Mac.](images/1-connect.png)
-
-![Step 2: share tasks. The phone shows Claude Code working on a task while the Mac lists the same tasks.](images/2-work.png)
-
-![Step 3: review the result. The phone shows the agent's report; the Mac shows the task ready to review.](images/3-review.png)
+This repository only hosts the signed installers. It contains no source code.
 
 ## Download
 
-**[Keystone-Listener-arm64.pkg](https://github.com/djock/keystone-listener/releases/latest/download/Keystone-Listener-arm64.pkg)** (Apple silicon, macOS 13 or later)
+**[Keystone-Listener.dmg](https://github.com/djock/keystone-listener/releases/latest/download/Keystone-Listener.dmg)**: one universal download for Apple silicon and Intel Macs, macOS 13 or later. An installer package is attached to each [release](https://github.com/djock/keystone-listener/releases/latest) too.
 
-The installer is signed with a Developer ID and notarized by Apple. Each release lists its SHA-256 checksum.
+Both are signed with a Developer ID and notarized by Apple. Each release lists its SHA-256 checksum.
 
 ## Requirements
 
-- Keystone on your iPhone
-- A Mac with Apple silicon, running macOS 13 or later
-- A coding CLI, installed and signed in: `claude` (Claude Code), `codex` or `gemini`
-- Git, with push access to the project's remote
+- Keystone on your iPhone (iOS 17 or later)
+- A Mac running macOS 13 or later
+- Claude Code (`claude`) or Codex (`codex`), installed and signed in. The chat apps alone are not enough
+- The project as a Git repository, with a branch that tracks a remote you can push to without a prompt
 - The GitHub CLI (`gh`), signed in with `gh auth login`, for pull requests
 
 The app bundles its own runtime. You don't need Node or npm.
 
 ## Set up
 
-1. Open the installer. It installs **Keystone Listener** in Applications.
-2. Open the app. Its icon appears in the menu bar.
-3. In Keystone on your iPhone, open Settings (the gear) and tap **Coding agents**. Coding agents are an invite-only beta: the first time, paste your invite link and tap **Connect**. Then choose the project, pick your agent and tap **Copy setup prompt**. The listener itself needs no invite.
-4. In the menu-bar app, click **+ Add connection**, then **Paste Keystone connection**.
-5. Choose the project's local folder and the agent, then click **Connect & enable**.
+1. Open the DMG and drag **Keystone Listener** to Applications, then open it. Its window shows a QR code.
+2. On your iPhone, open Keystone → Settings → **Coding agents** → **Connect a Mac**, and scan the code.
+3. Check that the word on the phone matches the one on the Mac, then tap **Confirm**.
+4. Open a project in Keystone, turn on **Runs on**, and choose the Mac and the agent.
 
-Turn on **Open at login** under Options if you want the listener to start with your Mac.
+Turn on **Open at login** if you want it to start with your Mac. Full guide: [keystone.bitflowlabs.dev/help](https://keystone.bitflowlabs.dev/help).
 
 ## How it works
 
-- The listener checks for shared tasks every 15 seconds on power and every 60 seconds on battery. Checking uses ordinary HTTPS requests and no model calls. Running a task uses your agent's normal account or API usage.
-- Each connection has one reusable working folder. Every task starts on a new branch from the latest upstream, so your own checkout, its files and its branch are never touched.
-- The agent edits and checks the code. The listener commits, pushes (never with force) and opens the pull request. If the checks fail, the pull request is opened as a draft.
-- To ask for changes, comment `/keystone <what to change>` on the pull request as its author. The listener runs the agent again on the same branch and replies with the new commit.
-- Your Mac must be awake and the listener running. **Pause on battery** stops new work while on battery.
+- Each task runs in its own git worktree, on a new branch from the remote's default branch. Your own checkout is never edited. Several projects run at the same time.
+- The agent edits and checks the code. Keystone for Mac commits, pushes (never with force) and opens a draft pull request. A run with no code changes sends back a report and no pull request.
+- Claude Code may run common build and test tools by default (xcodebuild, swift, npm, pnpm, yarn, node, make, pytest, cargo, go test and go build) plus read-only Git. Codex runs in its workspace-write sandbox.
+- Gitignored files listed in a `.worktreeinclude` file at the repository root are copied into each task folder, so a build that needs a local config file still works.
+- To ask for changes, comment `/keystone <what to change>` on the pull request as its author. Merging completes the task; closing it withdraws the task.
+- The Mac checks for tasks over HTTPS and calls a model only when it runs one, using your own Claude or Codex plan. Your Mac must be awake with the app open. **Pause on battery** and **Pause all projects** stop new work.
 
 ## Discord updates
 
-Optionally, the listener posts a short card to a Discord channel each time a task changes: ready to review (with a link to the pull request), follow-up pushed, needs permission, failed, merged and closed.
-
-1. In Discord, open the channel's **Edit Channel → Integrations → Webhooks**, choose **New Webhook** and **Copy Webhook URL**.
-2. In the menu-bar app, open the gear menu → **Discord updates…**, paste the URL and choose **Save**. **Send test** posts a sample card; **Remove** turns updates off.
-
-Mentions are disabled, a restart never posts the same update twice, and posting never delays a run. The webhook URL is stored privately on your Mac and shown masked. Task text, summaries, branch names and pull request links are visible to everyone in the channel.
+Optionally, post a short card to a Discord channel when a task is ready to review, gets a follow-up, needs you, fails, or its pull request is merged or closed. Create a webhook in the channel's **Edit Channel → Integrations → Webhooks**, then paste its URL under **Advanced** in the app. Task text, summaries and pull request links are visible to everyone in the channel.
 
 ## Privacy
 
-Connection credentials, logs and run reports stay on your Mac in `~/.config/keystone-listener`, readable only by your user. The agent receives the task text, not your Keystone credential.
+Keystone never sees your code: the agent works in your repository on your Mac. Connection details, logs and run reports stay in `~/.config/keystone-listener`, readable only by your user.
 
 ## Troubleshooting
 
-- **A task stays "shared":** check that the project is enabled in the menu-bar app and that your Mac is awake.
-- **"Needs authorization" or a failed run:** open the project's menu, choose **Logs**, and check your agent's permissions. You can retry from the same menu.
-- **No pull request was opened:** make sure `gh auth status` succeeds and the folder has a GitHub remote.
-- **"Already connected with …" when adding a connection:** a folder has one connection. To switch agents, open the project's ••• menu → **Edit connection** and pick the agent, then revoke the unused connection in Keystone on your iPhone.
-- **After a crash:** the project's menu offers recovery once you have confirmed that the agent has stopped.
+- **Waiting for your Mac, and nothing starts:** is the app open, the project not paused and the Mac awake? Does `claude --version` (or `codex --version`) work? Open **Logs** from the project's menu.
+- **Needs you:** open **Logs** and the task folder, fix the cause, then **Try again** on the phone.
+- **Pushed, but no pull request:** install `gh` and run `gh auth login`.
+- **The report says "not pushed":** Git couldn't push in the background. Add an SSH key to the Keychain or run `gh auth setup-git`.
+
+More: [keystone.bitflowlabs.dev/help](https://keystone.bitflowlabs.dev/help).
 
 ## Uninstall
 
