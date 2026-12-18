@@ -26,7 +26,7 @@ The app bundles its own runtime. You don't need Node or npm.
 
 1. Open the DMG and drag **Keystone Listener** to Applications, then open it. Its window shows a QR code.
 2. On your iPhone, open Keystone → Settings → **Coding agents** → **Connect a Mac**, and scan the code.
-3. Check that the word on the phone matches the one on the Mac, then tap **Confirm**.
+3. Check that the word on the phone matches the one on the Mac, then tap **Connect**.
 4. Open a project in Keystone, turn on **Runs on**, and choose the Mac and the agent.
 
 Turn on **Open at login** if you want it to start with your Mac. Full guide: [keystone.bitflowlabs.dev/help](https://keystone.bitflowlabs.dev/help).
